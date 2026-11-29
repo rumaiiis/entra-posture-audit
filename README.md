@@ -225,6 +225,11 @@ All mock data uses the .test TLD and synthetic identifiers. No real tenant data 
 
 Python, Microsoft Graph API, MSAL, Jinja2
 
+## See Also
+
+- [cloud-audit-toolkit](https://github.com/rumaiiis/cloud-audit-toolkit) -- AWS security audit with CIS Benchmark mapping and IAM analysis
+- [sentinel-coverage-dashboard](https://github.com/rumaiiis/sentinel-coverage-dashboard) -- MITRE ATT&CK coverage mapping for Sentinel analytics rules
+
 ## Author
 
 **Rumais PP** · Cyber Threat Detection Engineer · [rumaiiis.github.io](https://rumaiiis.github.io) · [LinkedIn](https://www.linkedin.com/in/rumais-pp)
