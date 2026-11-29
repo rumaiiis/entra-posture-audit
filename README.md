@@ -1,5 +1,7 @@
 # Entra ID Posture Audit
 
+[![CI](https://github.com/rumaiiis/entra-posture-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/rumaiiis/entra-posture-audit/actions/workflows/ci.yml)
+
 > **Status:** Initial release: mock mode fully functional, live tenant audit implemented and ready for testing
 
 Read-only security posture assessment for Microsoft Entra ID (Azure AD) and Microsoft 365 tenants. Checks identity configuration against security best practices and maps findings to CIS Microsoft 365 Benchmark, ISO 27001:2022 Annex A, and NIST CSF 2.0.
