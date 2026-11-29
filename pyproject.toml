@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "entra-posture-audit"
+version = "0.1.0"
+description = "Read-only Microsoft Entra ID security audit with CIS, ISO 27001, and NIST CSF compliance mapping"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Rumais PP"}]
+dependencies = [
+    "requests>=2.31",
+    "msal>=1.28",
+    "jinja2>=3.1",
+]
+
+[project.scripts]
+entra-posture-audit = "entra_posture_audit.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
