@@ -2,237 +2,119 @@
 
 [![CI](https://github.com/rumaiiis/entra-posture-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/rumaiiis/entra-posture-audit/actions/workflows/ci.yml)
 
-> **Status:** Initial release: mock mode fully functional, live tenant audit implemented and ready for testing
+Misconfigured identity is behind most cloud breaches. This tool runs read-only checks against an Entra ID tenant and tells you what's wrong: MFA gaps, over-permissioned apps, too many Global Admins, Conditional Access holes, guest sprawl, weak password policies.
 
-Read-only security posture assessment for Microsoft Entra ID (Azure AD) and Microsoft 365 tenants. Checks identity configuration against security best practices and maps findings to CIS Microsoft 365 Benchmark, ISO 27001:2022 Annex A, and NIST CSF 2.0.
+Findings map to CIS Microsoft 365 Benchmark, ISO 27001:2022, and NIST CSF 2.0 so you can hand the report straight to compliance.
+
+Built-in mock mode uses synthetic data, so you can try it without touching a real tenant.
 
 ![entra-posture-audit report](docs/screenshots/report.png)
 
-*HTML report from mock mode (synthetic tenant data).*
-
-## Overview
-
-Misconfigured identity is one of the most common root causes of cloud breaches. This tool audits an Entra ID tenant for security gaps in MFA coverage, Conditional Access, privileged roles, guest access, application permissions, and password policies, then generates a prioritised report with evidence and remediation steps.
-
-The tool uses only read-only Microsoft Graph API calls and never modifies the tenant.
-
-A built-in mock mode uses synthetic tenant data so you can demo the tool and run tests without any Azure subscription or credentials.
-
-## Features
-
-- MFA coverage analysis across all users and admin accounts
-- Conditional Access policy review (legacy auth block, admin MFA enforcement, risky sign-in policies, report-only detection)
-- Global Administrator count and permanent vs PIM-eligible role assignments
-- Guest user inventory and external collaboration settings review
-- Application permission audit (high-privilege permissions, expiring and expired secrets)
-- Security defaults and self-service password reset (SSPR) assessment
-- User consent policy review
-- Compliance mapping to CIS Microsoft 365 Benchmark, ISO 27001:2022 Annex A, and NIST CSF 2.0
-- Dark-themed HTML report and structured JSON output
-- Mock mode with synthetic tenant data for demo and testing
-
-## Architecture
-
-```mermaid
-flowchart TD
-    A[CLI] --> B{Mode}
-    B -->|--mock| C[Mock Client<br/>Synthetic Data]
-    B -->|Live| D[Auth Module<br/>Device Code / Certificate]
-    D --> E[Graph Client<br/>Read-Only API]
-    C --> F[Check Engine]
-    E --> F
-    F --> G[MFA Checks]
-    F --> H[CA Policy Checks]
-    F --> I[Privileged Role Checks]
-    F --> J[Guest Access Checks]
-    F --> K[App Permission Checks]
-    F --> L[Password Settings Checks]
-    F --> M[User Consent Checks]
-    G --> N[Compliance Mapper<br/>CIS / ISO / NIST]
-    H --> N
-    I --> N
-    J --> N
-    K --> N
-    L --> N
-    M --> N
-    N --> O[Reporter]
-    O --> P[HTML Report]
-    O --> Q[JSON Report]
-```
-
-## Required Graph API Permissions
-
-For live tenant audit, register an app in Entra ID with these **application** permissions (all read-only):
-
-| Permission | Purpose |
-| --- | --- |
-| Directory.Read.All | User, group, and role enumeration |
-| Policy.Read.All | Conditional Access, authorization, and authentication policies |
-| Application.Read.All | App registrations, permissions, and credentials |
-| AuditLog.Read.All | Sign-in and audit log data |
-| Reports.Read.All | Usage and security reports |
-| User.Read.All | User properties and authentication methods |
-| Group.Read.All | Group membership |
-| RoleManagement.Read.All | Role assignments and PIM eligibility |
-
-Grant admin consent for these permissions in the Azure portal.
-
-## Installation
+## Quick start
 
 ```bash
 git clone https://github.com/rumaiiis/entra-posture-audit.git
 cd entra-posture-audit
 pip install -e .
-```
 
-Or install dependencies directly:
-
-```bash
-pip install -r requirements.txt
-```
-
-## Usage
-
-### Mock mode (no Azure credentials required)
-
-```bash
+# mock mode -- no credentials needed
 entra-posture-audit --mock
 ```
 
-or:
+Output lands in `./output/` as HTML + JSON.
+
+## Live tenant audit
+
+Register an app in Entra ID with read-only Graph API permissions, grant admin consent, then:
 
 ```bash
-PYTHONPATH=src python3 -m entra_posture_audit.cli --mock
-```
+# interactive device-code flow
+entra-posture-audit --tenant-id $TENANT --client-id $CLIENT
 
-This runs all checks against a synthetic tenant ("Contoso Lab Corp") and generates HTML and JSON reports in `./output/`.
-
-### Live tenant audit
-
-```bash
-# Device-code flow (interactive)
-entra-posture-audit --tenant-id YOUR_TENANT_ID --client-id YOUR_CLIENT_ID
-
-# Certificate-based auth (non-interactive)
-entra-posture-audit --tenant-id YOUR_TENANT_ID --client-id YOUR_CLIENT_ID \
+# certificate auth (non-interactive, good for scheduled runs)
+entra-posture-audit --tenant-id $TENANT --client-id $CLIENT \
     --auth-method certificate --cert-path ./cert.pem
 ```
 
-### Options
+### Required Graph permissions
+
+| Permission | Why |
+| --- | --- |
+| Directory.Read.All | Users, groups, roles |
+| Policy.Read.All | CA policies, auth settings |
+| Application.Read.All | App registrations, secrets |
+| AuditLog.Read.All | Sign-in and audit data |
+| Reports.Read.All | Usage reports |
+| User.Read.All | User properties, auth methods |
+| Group.Read.All | Group membership |
+| RoleManagement.Read.All | Role assignments, PIM |
+
+## What it checks
+
+| ID | What | Severity |
+| --- | --- | --- |
+| MFA-001 | Admin accounts without MFA | Critical |
+| MFA-002 | Low MFA registration across the tenant | High |
+| CA-001 | Legacy authentication not blocked | High |
+| CA-002 | No CA policy enforcing admin MFA | High |
+| CA-003 | No risky sign-in policy | High |
+| CA-004 | CA policy stuck in report-only | Medium |
+| CA-005 | Broad CA exclusions (break-glass gone wrong) | Medium |
+| PRIV-001 | Too many Global Admins | High |
+| PRIV-002 | Permanent role assignments (should be PIM) | High |
+| GUEST-001 | Guest user inventory | Info |
+| GUEST-002 | Anyone can invite guests | Medium |
+| GUEST-003 | Guests have broad directory permissions | Medium |
+| APP-001 | App with high-privilege Graph permissions | High |
+| APP-002 | Client secret expiring soon | Medium |
+| APP-003 | Expired client secret still on the app | Medium |
+| PWD-001 | Security defaults off without CA coverage | High |
+| PWD-002 | SSPR not enabled | Medium |
+| CONSENT-001 | Users can register their own apps | Low |
+| CONSENT-002 | No admin consent workflow configured | High |
+
+Each finding includes evidence, remediation steps, and framework references.
+
+## CLI options
 
 ```
---mock                  Use synthetic data (no auth required)
+--mock                  Synthetic data, no auth
 --tenant-id ID          Azure tenant ID
 --client-id ID          App registration client ID
---auth-method TYPE      device-code or certificate (default: device-code)
---cert-path PATH        Certificate file for cert auth
---cert-password PASS    Certificate password
+--auth-method TYPE      device-code | certificate
+--cert-path PATH        PEM file for cert auth
 -o, --output DIR        Output directory (default: ./output)
---format html,json      Output formats (default: html,json)
---severity LEVEL        Minimum severity: critical, high, medium, low, info (default: low)
--v, --verbose           Verbose output
+--format html,json      Output formats
+--severity LEVEL        Filter: critical, high, medium, low, info
+-v, --verbose           Show check details during run
 ```
 
-### Sample output (mock mode)
+## Mock mode details
 
-```
-Running in mock mode with synthetic tenant: Contoso Lab Corp
-
-Running 7 check categories...
-
-  [FAIL (2 findings)] MFA Coverage
-  [FAIL (5 findings)] Conditional Access
-  [FAIL (2 findings)] Privileged Roles
-  [FAIL (3 findings)] Guest and External Collaboration
-  [FAIL (3 findings)] Application Permissions
-  [FAIL (2 findings)] Password and Security Settings
-  [FAIL (2 findings)] User Consent Settings
-
-Total findings: 19
-  CRITICAL: 1
-  HIGH: 6
-  MEDIUM: 8
-  LOW: 1
-  INFO: 3
-```
-
-## Audit Checks
-
-| Check ID | Title | Severity | CIS Benchmark | ISO 27001 | NIST CSF |
-| --- | --- | --- | --- | --- | --- |
-| MFA-001 | Admin accounts without MFA | Critical | 1.1.1 | A.8.5 | PR.AA-01 |
-| MFA-002 | Low MFA registration coverage | High/Medium | 1.1.2 | A.8.5 | PR.AA-01 |
-| CA-001 | Legacy auth not blocked | High | 1.1.6 | A.8.5 | PR.AA-03 |
-| CA-002 | MFA not enforced for admins | High | 1.1.1 | A.8.2 | PR.AA-05 |
-| CA-003 | No risky sign-in policy | High | 1.2.1 | A.8.5 | PR.AA-03 |
-| CA-004 | Policy in report-only mode | Medium | 1.2 | A.8.3 | PR.AA-05 |
-| CA-005 | Broad CA policy exclusions | Medium | 1.2 | A.8.3 | PR.AA-05 |
-| PRIV-001 | Too many Global Admins | High | 1.1.6 | A.8.2 | PR.AA-05 |
-| PRIV-002 | Permanent role assignments | High | 1.1.4 | A.8.2 | PR.AA-05 |
-| GUEST-001 | Guest users present | Info | 1.3 | A.6.1 | PR.AA-01 |
-| GUEST-002 | All users can invite guests | Medium | 1.3.1 | A.8.3 | PR.AA-05 |
-| GUEST-003 | Broad guest permissions | Medium | 1.3.1 | A.8.3 | PR.AA-05 |
-| APP-001 | High-privilege app permissions | High | 2.1 | A.8.3 | PR.AA-05 |
-| APP-002 | Secret expiring soon | Medium | 2.2 | A.8.5 | PR.AA-02 |
-| APP-003 | Expired secret | Medium | 2.2 | A.8.5 | PR.AA-02 |
-| PWD-001 | Security defaults disabled | High/Info | 1.1.3 | A.8.5 | PR.AA-03 |
-| PWD-002 | SSPR not enabled | Medium | 1.1.5 | A.8.5 | PR.AA-01 |
-| PWD-003 | SSPR limited coverage | Medium | 1.1.5 | A.8.5 | PR.AA-01 |
-| CONSENT-001 | Users can register apps | Low | 2.3 | A.8.3 | PR.AA-05 |
-| CONSENT-002 | No consent policy | High | 2.3 | A.8.3 | PR.AA-05 |
-| CONSENT-003 | Permissive consent policy | Medium | 2.3 | A.8.3 | PR.AA-05 |
-
-## Mock Mode
-
-The mock mode generates a synthetic tenant ("Contoso Lab Corp") with deliberate security gaps:
-
-- 25 users (20 members + 3 admins + 2 disabled)
-- 3 Global Admins (1 without MFA)
-- 8 users without MFA registered
-- 5 guest users
-- CA policy requiring admin MFA in report-only mode
-- No risky sign-in CA policy
-- 1 app with Mail.ReadWrite + Files.ReadWrite.All permissions
-- 1 app with an expired client secret, 1 with a secret expiring within 30 days
-- Security defaults off (with CA policies active)
-- SSPR enabled for limited groups only
-
-All mock data uses the .test TLD and synthetic identifiers. No real tenant data is included.
+Generates a fake tenant ("Contoso Lab Corp") with intentional misconfigurations: 25 users, 3 Global Admins (one without MFA), 5 guests, a CA policy in report-only mode, an app with Mail.ReadWrite + Files.ReadWrite.All, expired secrets, SSPR limited to one group. All data uses .test domains and synthetic identifiers.
 
 ## Limitations
 
-- **Read-only**: The tool assesses configuration but does not remediate. All changes must be made manually in the Azure portal or via other tools.
-- **Permission requirements**: Live audit needs admin-consented Graph API permissions. Some checks (PIM eligibility) require Entra ID P2 licensing.
-- **Beta endpoints**: SSPR and some authentication methods policy data come from the Microsoft Graph beta endpoint, which may change without notice.
-- **Point-in-time**: The audit captures the tenant state at the moment it runs. Configuration may change between audits.
-- **No sign-in log analysis**: The tool does not analyse historical sign-in logs for anomalies. It checks configuration only.
-- **Compliance mapping is guidance**: The CIS, ISO 27001, and NIST CSF references are approximate mappings. They do not constitute a formal compliance assessment.
+- Read-only assessment only. No remediation, no tenant modifications.
+- Some checks (PIM eligibility) need Entra ID P2 licensing.
+- SSPR data comes from the Graph beta endpoint.
+- Point-in-time snapshot. Run it again after changes.
+- Compliance mappings are guidance, not formal certification.
 
 ## Roadmap
 
-- [x] Core audit checks (MFA, CA, privileged roles, guests, apps, passwords, consent)
-- [x] Compliance mapping (CIS, ISO 27001, NIST CSF)
-- [x] Mock mode with synthetic data
-- [x] HTML and JSON reports
-- [ ] Sign-in log anomaly detection (failed logins, impossible travel, legacy auth usage)
-- [ ] Service principal permission audit (delegated vs application)
-- [ ] Stale account detection (last sign-in date analysis)
-- [ ] Export to CSV for spreadsheet workflows
-- [ ] Scheduled audit with diff comparison between runs
-- [ ] Additional framework mappings (SOC 2, PCI DSS)
+- [x] Core checks (MFA, CA, roles, guests, apps, passwords, consent)
+- [x] CIS / ISO 27001 / NIST CSF mapping
+- [x] Mock mode
+- [ ] Sign-in log anomaly detection
+- [ ] Service principal permission audit
+- [ ] Stale account detection
+- [ ] Scheduled runs with diff between audits
 
-## Tech Stack
+## See also
 
-Python, Microsoft Graph API, MSAL, Jinja2
-
-## See Also
-
-- [cloud-audit-toolkit](https://github.com/rumaiiis/cloud-audit-toolkit) -- AWS security audit with CIS Benchmark mapping and IAM analysis
-- [sentinel-coverage-dashboard](https://github.com/rumaiiis/sentinel-coverage-dashboard) -- MITRE ATT&CK coverage mapping for Sentinel analytics rules
-
-## Author
-
-**Rumais PP** · Cyber Threat Detection Engineer · [rumaiiis.github.io](https://rumaiiis.github.io) · [LinkedIn](https://www.linkedin.com/in/rumais-pp)
+- [cloud-audit-toolkit](https://github.com/rumaiiis/cloud-audit-toolkit) -- AWS security audit with CIS mapping
+- [sentinel-coverage-dashboard](https://github.com/rumaiiis/sentinel-coverage-dashboard) -- ATT&CK coverage for Sentinel rules
 
 ## License
 
