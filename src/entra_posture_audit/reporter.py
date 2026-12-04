@@ -8,6 +8,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any
 
+from entra_posture_audit.charts import compliance_grid, donut_chart, posture_gauge, severity_bars
 from entra_posture_audit.models import AuditReport
 
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -76,6 +77,24 @@ th {{ color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; }
 <div class="summary">
 {summary_cards}
 </div>
+
+<div style="display:flex;gap:2rem;flex-wrap:wrap;margin:2rem 0;align-items:flex-start">
+<div style="text-align:center">
+<h3 style="margin-bottom:0.5rem;font-size:0.9rem;color:var(--text-muted)">Security Posture</h3>
+{posture_gauge_svg}
+</div>
+<div style="text-align:center">
+<h3 style="margin-bottom:0.5rem;font-size:0.9rem;color:var(--text-muted)">Check Pass Rate</h3>
+{pass_rate_donut}
+</div>
+<div>
+<h3 style="margin-bottom:0.5rem;font-size:0.9rem;color:var(--text-muted)">Findings by Severity</h3>
+{severity_chart}
+</div>
+</div>
+
+<h3 style="margin:1.5rem 0 0.5rem;font-size:0.9rem;color:var(--text-muted)">Compliance Framework Coverage</h3>
+{compliance_svg}
 
 <table>
 <tr><th>Check Area</th><th>Status</th><th>Findings</th></tr>
@@ -155,6 +174,27 @@ def generate_html(report: AuditReport) -> str:
 
     domains = ", ".join(report.tenant.verified_domains) if report.tenant.verified_domains else "N/A"
 
+    total_findings = sum(report.summary.values())
+    total_checks = len(report.check_results)
+    passed_checks = sum(1 for cr in report.check_results if cr.passed)
+    failed_checks = total_checks - passed_checks
+
+    posture_score = 100
+    if total_checks > 0:
+        posture_score = round(passed_checks / total_checks * 100)
+    if report.summary.get("critical", 0) > 0:
+        posture_score = max(0, posture_score - 20)
+    if report.summary.get("high", 0) > 2:
+        posture_score = max(0, posture_score - 10)
+
+    posture_svg = posture_gauge(posture_score)
+    donut_svg = donut_chart([
+        ("Passed", passed_checks, "#00ff88"),
+        ("Failed", failed_checks, "#e74c3c"),
+    ])
+    sev_svg = severity_bars(report.summary)
+    comp_svg = compliance_grid(all_findings)
+
     return HTML_TEMPLATE.format(
         tenant_name=_escape(report.tenant.display_name),
         tenant_id=report.tenant.tenant_id,
@@ -163,6 +203,10 @@ def generate_html(report: AuditReport) -> str:
         summary_cards=summary_cards,
         check_table_rows=check_rows,
         findings_html=findings_html,
+        posture_gauge_svg=posture_svg,
+        pass_rate_donut=donut_svg,
+        severity_chart=sev_svg,
+        compliance_svg=comp_svg,
     )
 
 
