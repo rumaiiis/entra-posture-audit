@@ -25,6 +25,14 @@ entra-posture-audit --mock
 
 Output lands in `./output/` as HTML + JSON.
 
+
+## Docker
+
+```bash
+docker build -t rumaiiis/entra-posture-audit .
+docker run --rm rumaiiis/entra-posture-audit --help
+```
+
 ## Sample output
 
 ```text
