@@ -23,6 +23,34 @@ entra-posture-audit --mock
 
 Output lands in `./output/` as HTML + JSON.
 
+## Sample output
+
+```text
+$ entra-posture-audit --mock -v
+
+[*] Loading tenant data (mock mode)
+[*] Tenant: Contoso Lab Corp (contoso-lab.test)
+[*] Users: 25 | Groups: 8 | Apps: 6 | CA Policies: 3
+
+Running checks...
+  [CRITICAL] MFA-001  Admin without MFA: j.admin@contoso-lab.test (Global Administrator)
+  [HIGH]     CA-001   Legacy authentication not blocked -- no CA policy denies Exchange ActiveSync/IMAP/POP3
+  [HIGH]     CA-002   No conditional access policy enforcing MFA for admin roles
+  [HIGH]     PRIV-001 3 Global Admins found (recommended: max 2)
+  [HIGH]     PRIV-002 Permanent role assignment: s.ops@contoso-lab.test -> Global Administrator (use PIM)
+  [HIGH]     APP-001  App "Legacy Sync Tool" has Mail.ReadWrite + Files.ReadWrite.All
+  [HIGH]     CONSENT-002 No admin consent workflow configured
+  [MEDIUM]   CA-004   CA policy "Require MFA - Pilot" is in report-only mode
+  [MEDIUM]   APP-002  App "Backup Service" client secret expires in 12 days
+  [MEDIUM]   APP-003  App "Legacy Sync Tool" has 1 expired client secret
+  [MEDIUM]   GUEST-002 Guest invite setting: anyone in the org can invite
+  [LOW]      CONSENT-001 Users can register applications without admin approval
+
+Summary: 1 critical, 6 high, 4 medium, 1 low
+Compliance: CIS 72% | ISO 27001 68% | NIST CSF 75%
+HTML report saved to output/entra_posture_report.html
+```
+
 ## Live tenant audit
 
 Register an app in Entra ID with read-only Graph API permissions, grant admin consent, then:
