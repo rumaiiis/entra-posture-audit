@@ -55,6 +55,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Minimum severity to report (default: low)",
     )
     parser.add_argument(
+        "--benchmark", action="store_true",
+        help="Score against Microsoft Secure Score categories",
+    )
+    parser.add_argument(
         "-v", "--verbose", action="store_true",
         help="Verbose output",
     )
@@ -140,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
         count = report.summary.get(sev, 0)
         if count > 0:
             print(f"  {sev.upper()}: {count}")
+
+    if args.benchmark:
+        from entra_posture_audit.benchmark import print_benchmark
+        print_benchmark(report)
 
     formats = [f.strip() for f in args.format.split(",")]
     created = write_reports(report, args.output, formats)

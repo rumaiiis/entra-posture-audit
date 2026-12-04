@@ -194,3 +194,147 @@ def compliance_grid(findings: list, width: int = 500) -> str:
         + "\n".join(rows)
         + "\n</svg>"
     )
+
+
+def identity_risk_matrix(
+    findings: list,
+    width: int = 480,
+    height: int = 380,
+) -> str:
+    """Identity risk matrix -- plots findings by likelihood vs impact."""
+    severity_x = {"info": 1, "low": 2, "medium": 3, "high": 4, "critical": 5}
+
+    margin = 60
+    chart_w = width - 2 * margin
+    chart_h = height - 2 * margin - 20
+
+    cells: dict[tuple[int, int], int] = {}
+    for f in findings:
+        x = severity_x.get(f.severity.lower(), 3)
+        y = min(5, max(1, x))
+        key = (x, y)
+        cells[key] = cells.get(key, 0) + 1
+
+    lines = [
+        f'<svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg">',
+        f'<rect width="{width}" height="{height}" fill="#0d1117" rx="8" />',
+        f'<text x="{width/2}" y="18" text-anchor="middle" fill="#58a6ff" '
+        f'font-size="13" font-family="sans-serif" font-weight="bold">Identity Risk Matrix</text>',
+    ]
+
+    cell_w = chart_w / 5
+    cell_h = chart_h / 5
+
+    for xi in range(5):
+        for yi in range(5):
+            x = margin + xi * cell_w
+            y = margin + (4 - yi) * cell_h
+
+            risk_level = (xi + 1) + (yi + 1)
+            if risk_level >= 9:
+                bg = "#3d1111"
+            elif risk_level >= 7:
+                bg = "#3d2211"
+            elif risk_level >= 5:
+                bg = "#2d2d11"
+            else:
+                bg = "#11223d"
+
+            lines.append(
+                f'<rect x="{x:.0f}" y="{y:.0f}" width="{cell_w:.0f}" height="{cell_h:.0f}" '
+                f'fill="{bg}" stroke="#30363d" stroke-width="0.5" />'
+            )
+
+            count = cells.get((xi + 1, yi + 1), 0)
+            if count > 0:
+                high_risk_colors = {
+                    (5, 5): "#e74c3c", (5, 4): "#e74c3c", (4, 5): "#e74c3c",
+                    (4, 4): "#e67e22", (3, 5): "#e67e22", (5, 3): "#e67e22",
+                }
+                dot_color = high_risk_colors.get((xi + 1, yi + 1), "#3498db")
+                cx_pos = x + cell_w / 2
+                cy_pos = y + cell_h / 2
+                dot_r = min(8 + count * 2, cell_w / 3)
+                lines.append(
+                    f'<circle cx="{cx_pos:.0f}" cy="{cy_pos:.0f}" r="{dot_r:.0f}" '
+                    f'fill="{dot_color}" opacity="0.7" />'
+                    f'<text x="{cx_pos:.0f}" y="{cy_pos + 4:.0f}" text-anchor="middle" '
+                    f'fill="#fff" font-size="11" font-weight="bold">{count}</text>'
+                )
+
+    x_labels = ["Info", "Low", "Med", "High", "Crit"]
+    for i, label in enumerate(x_labels):
+        x = margin + i * cell_w + cell_w / 2
+        lines.append(
+            f'<text x="{x:.0f}" y="{margin + chart_h + 16}" text-anchor="middle" '
+            f'fill="#8b949e" font-size="10" font-family="monospace">{label}</text>'
+        )
+
+    for i in range(5):
+        y = margin + (4 - i) * cell_h + cell_h / 2 + 4
+        lines.append(
+            f'<text x="{margin - 10}" y="{y:.0f}" text-anchor="end" '
+            f'fill="#8b949e" font-size="10" font-family="monospace">{i + 1}</text>'
+        )
+
+    lines.append(
+        f'<text x="{width/2}" y="{height - 5}" text-anchor="middle" '
+        f'fill="#8b949e" font-size="10" font-family="sans-serif">Impact</text>'
+    )
+    lines.append(
+        f'<text x="12" y="{height/2}" text-anchor="middle" fill="#8b949e" '
+        f'font-size="10" font-family="sans-serif" '
+        f'transform="rotate(-90, 12, {height/2})">Likelihood</text>'
+    )
+
+    lines.append("</svg>")
+    return "\n".join(lines)
+
+
+def benchmark_bars(
+    results: list,
+    width: int = 450,
+) -> str:
+    """Horizontal bar chart for benchmark category scores."""
+    bar_h = 32
+    gap = 8
+    label_w = 160
+    chart_w = width - label_w - 50
+    total_h = len(results) * (bar_h + gap) + 20
+
+    lines = [f'<svg width="{width}" height="{total_h}" xmlns="http://www.w3.org/2000/svg">']
+
+    y = 10
+    for r in results:
+        pct = r.pct
+        bar_w = max(2, (pct / 100) * chart_w)
+
+        if pct >= 80:
+            color = "#00ff88"
+        elif pct >= 60:
+            color = "#f1c40f"
+        elif pct >= 40:
+            color = "#e67e22"
+        else:
+            color = "#e74c3c"
+
+        lines.append(
+            f'<text x="{label_w - 8}" y="{y + bar_h / 2 + 4}" text-anchor="end" '
+            f'fill="#e6edf3" font-size="11" font-family="sans-serif">{r.category}</text>'
+        )
+        lines.append(
+            f'<rect x="{label_w}" y="{y}" width="{chart_w}" height="{bar_h}" '
+            f'fill="#161b22" rx="4" />'
+        )
+        lines.append(
+            f'<rect x="{label_w}" y="{y}" width="{bar_w:.0f}" height="{bar_h}" '
+            f'fill="{color}" rx="4" opacity="0.8" />'
+        )
+        lines.append(
+            f'<text x="{label_w + bar_w + 8:.0f}" y="{y + bar_h / 2 + 4}" '
+            f'fill="#8b949e" font-size="11" font-family="monospace">{pct:.0f}%</text>'
+        )
+        y += bar_h + gap
+
+    lines.append("</svg>")
+    return "\n".join(lines)
