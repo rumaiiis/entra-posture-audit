@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/rumaiiis/entra-posture-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/rumaiiis/entra-posture-audit/actions/workflows/ci.yml)
 
+![Python](https://img.shields.io/badge/python-3.9%2B-blue?style=flat-square) ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+
 Misconfigured identity is behind most cloud breaches. This tool runs read-only checks against an Entra ID tenant and tells you what's wrong: MFA gaps, over-permissioned apps, too many Global Admins, Conditional Access holes, guest sprawl, weak password policies.
 
 Findings map to CIS Microsoft 365 Benchmark, ISO 27001:2022, and NIST CSF 2.0 so you can hand the report straight to compliance.
