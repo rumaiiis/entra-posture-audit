@@ -20,6 +20,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="entra-posture-audit",
         description="Read-only Microsoft Entra ID security posture audit",
+        epilog=(
+            "examples:\n"
+            "  entra-posture-audit --mock                        Run with synthetic data\n"
+            "  entra-posture-audit --tenant-id <id> --client-id <id>\n"
+            "  entra-posture-audit --mock --format html,json -o ./report\n"
+            "  entra-posture-audit --mock --severity high        Only high+ findings\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--mock", action="store_true",
